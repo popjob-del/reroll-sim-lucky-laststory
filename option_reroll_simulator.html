@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3줄 옵션 재굴림 시뮬레이터</title>
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--line:#e1e6ef;--text:#192033;--muted:#68738a;--accent:#5b50e8;--accent2:#eeeefe;--good:#137a50;--goodbg:#e8f7ef;--bad:#9a4050;--badbg:#fff0f2;--shadow:0 8px 26px rgba(28,39,70,.06)}
+*{box-sizing:border-box}body{margin:0;padding:28px 16px 56px;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Malgun Gothic",sans-serif;line-height:1.5}
+.wrap{max-width:960px;margin:auto;display:grid;gap:18px}.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:var(--shadow)}
+h1{font-size:24px;margin:0}h2{font-size:18px;margin:0 0 12px}.sub,.muted{color:var(--muted);font-size:13px;margin:5px 0 0}
+.header,.toolbar,.actions,.counter-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.pills{display:flex;gap:9px;flex-wrap:wrap}.pill{background:#f7f8fc;border:1px solid var(--line);padding:8px 13px;border-radius:12px;min-width:118px}.pill small{display:block;color:var(--muted);font-size:11px}.pill strong{font-size:19px}
+.step{display:inline-flex;align-items:center;gap:7px;background:var(--accent2);color:var(--accent);font-weight:800;padding:6px 11px;border-radius:99px;font-size:12px;margin-bottom:12px}
+.notice{padding:12px 14px;background:var(--accent2);color:#3e36a8;border-radius:12px;font-size:14px;font-weight:650;margin:12px 0}
+.notice.warn{background:#fff5df;color:#885500}.option-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:9px;margin-top:15px}
+button{font:inherit;border:1px solid var(--line);background:#fff;color:var(--text);border-radius:11px;padding:10px 13px;font-weight:700;cursor:pointer;transition:.12s}
+button:hover:not(:disabled){border-color:var(--accent);transform:translateY(-1px)}button:disabled{opacity:.48;cursor:not-allowed;transform:none}
+.primary{background:var(--accent);border-color:var(--accent);color:#fff}.primary:hover:not(:disabled){background:#4940ce}
+.opt{background:#f8f9fc;font-size:13px}.opt.selected{background:var(--accent);color:#fff;border-color:var(--accent)}
+.lines{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
+.line{border:1px solid var(--line);background:#fafbfe;border-radius:15px;padding:16px;display:flex;flex-direction:column;gap:10px;min-height:175px}
+.line.valid{background:var(--goodbg);border-color:#8bd2ad}.line .top{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;font-weight:800}
+.line.valid .top{color:var(--good)}.option-name{font-size:25px;font-weight:900;letter-spacing:-.04em;min-height:39px}
+.tag{font-size:11px;border-radius:99px;padding:3px 8px;background:#fff}.line.valid .tag{color:var(--good)}
+.line button{margin-top:auto}.line.valid button{color:var(--good);border-color:#9bd8b8;background:#fff}
+.result{display:none;text-align:center;padding:20px;border:2px solid var(--accent);border-radius:16px;background:var(--accent2);margin-bottom:14px}
+.result.show{display:block}.grade{font-size:48px;line-height:1.15;font-weight:950;margin:5px}.grade-sub{color:#4e4a8d;font-size:14px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px}.stat{background:#f7f8fc;border:1px solid var(--line);border-radius:13px;padding:14px}.stat small{color:var(--muted);font-size:12px}.stat strong{display:block;font-size:25px;margin-top:4px}
+.hidden{display:none!important}.hint{font-size:12px;color:var(--muted);margin-top:10px}
+@media(max-width:650px){.lines{grid-template-columns:1fr}.stats{grid-template-columns:1fr}.card{padding:17px}h1{font-size:21px}.grade{font-size:42px}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<section class="card">
+ <div class="header">
+  <div><h1>3줄 옵션 재굴림 시뮬레이터</h1><p class="sub">유효 옵션을 먼저 설정하고, 유효 옵션이 나온 줄은 고정됩니다.</p></div>
+  <div class="pills">
+   <div class="pill"><small>현재 회차 재굴림</small><strong id="attempts">0회</strong></div>
+   <div class="pill"><small>전체 재굴림 누적</small><strong id="total">0회</strong></div>
+  </div>
+ </div>
+</section>
+
+<section class="card" id="setup">
+ <div class="step">STEP 1 · 유효 옵션 설정</div>
+ <h2>직업에 맞는 유효 옵션을 선택하세요</h2>
+ <p class="sub">선택한 옵션은 이번 시뮬레이션에서 유효 옵션으로 판정됩니다. 최소 1개 이상 선택할 수 있습니다.</p>
+ <div class="toolbar" style="margin-top:14px">
+  <strong id="selectedSummary">선택됨 0개 / 전체 37개</strong>
+  <div class="actions"><button id="clearBtn">선택 해제</button><button class="primary" id="startBtn">선택 완료 · 재굴림 시작</button></div>
+ </div>
+ <div class="option-grid" id="optionGrid"></div>
+ <p class="hint">재굴림을 시작하면 유효 옵션 설정은 잠기며, 설정을 바꾸려면 아래의 ‘설정 변경’으로 현재 회차를 새로 시작해야 합니다.</p>
+</section>
+
+<section class="card hidden" id="play">
+ <div class="step">STEP 2 · 옵션 재굴림</div>
+ <div class="toolbar"><div><h2 style="margin:0">유효 옵션 3줄 완성하기</h2><p class="sub">각 줄을 따로 재굴림합니다. 다른 두 줄의 옵션은 후보에서 제외됩니다.</p></div><button id="editBtn">설정 변경</button></div>
+ <div id="notice" class="notice" aria-live="polite">재굴림할 줄을 선택하세요.</div>
+ <div id="result" class="result" aria-live="polite">
+  <div class="step">3줄 유효 옵션 완성!</div><div class="grade" id="grade">대길</div>
+  <div class="grade-sub" id="gradeText"></div>
+ </div>
+ <div class="lines" id="lines"></div>
+ <p class="hint">유효 옵션이 한 번 나온 줄은 자동으로 고정되어 다시 변경되지 않습니다. 세 줄 모두 유효해지면 결과를 기록하고 다음 회차를 자동으로 준비합니다.</p>
+</section>
+
+<section class="card">
+ <h2>완료 기록 통계</h2>
+ <div class="stats">
+  <div class="stat"><small>재굴림 횟수 최솟값</small><strong id="min">-</strong></div>
+  <div class="stat"><small>재굴림 횟수 최댓값</small><strong id="max">-</strong></div>
+  <div class="stat"><small>완료 회차</small><strong id="count">0회</strong></div>
+ </div>
+ <div class="actions" style="justify-content:flex-end;margin-top:15px">
+  <button id="resetStats">기록 및 설정 전체 초기화</button>
+ </div>
+ <p class="hint">기록은 이 브라우저의 저장 공간에 보관됩니다. 다른 기기나 브라우저와 자동으로 동기화되지는 않습니다.</p>
+</section>
+</main>
+<script>
+(()=>{
+'use strict';
+const OPTIONS=["명중","기습","공격%","광폭","보스특효","치명타","크리뎀","치저관통","방어력","방무","방감","민첩","회피","도트","드랍율","적광폭","회피반격","경험치","약점간파","골드","수호","HP재생","지능","흡혈","마공%","최대HP%","빗누적","다단뎀","포식","단일타","저주","스피드","속도증가","속도뎀","힘","가시","체력"];
+const KEY='three_line_reroll_sim_v2';
+const $=id=>document.getElementById(id);
+let state={valid:[],lines:[],attempts:0,total:0,records:[],started:false,lastResult:null,notice:'유효 옵션을 선택한 뒤 재굴림을 시작하세요.'};
+
+function safeLoad(){
+ try{
+  const x=JSON.parse(localStorage.getItem(KEY)||'null');
+  if(!x||!Array.isArray(x.valid)||!Array.isArray(x.records))return;
+  state.valid=OPTIONS.filter(o=>x.valid.includes(o));
+  state.records=x.records.filter(n=>Number.isInteger(n)&&n>=1);
+  state.total=Math.max(0,Number(x.total)||0);
+  state.attempts=Math.max(0,Number(x.attempts)||0);
+  state.started=!!x.started;
+  state.lines=Array.isArray(x.lines)&&x.lines.length===3&&x.lines.every(o=>OPTIONS.includes(o))?x.lines:[];
+  state.lastResult=x.lastResult&&typeof x.lastResult.grade==='string'?x.lastResult:null;
+  state.notice=typeof x.notice==='string'?x.notice:state.notice;
+  if(state.started&&state.lines.length!==3)state.started=false;
+ }catch(e){}
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){state.notice='브라우저 저장 공간을 사용할 수 없어 새로고침 후 기록이 유지되지 않을 수 있습니다.';}}
+function pick(arr){return arr[Math.floor(Math.random()*arr.length)];}
+function drawInitial(){
+ const pool=OPTIONS.filter(o=>!state.valid.includes(o));
+ if(pool.length<3)return null;
+ const a=pool.slice(),out=[];
+ for(let i=0;i<3;i++)out.push(a.splice(Math.floor(Math.random()*a.length),1)[0]);
+ return out;
+}
+function renderOptions(){
+ const grid=$('optionGrid');grid.innerHTML='';
+ OPTIONS.forEach(o=>{
+  const b=document.createElement('button');b.className='opt'+(state.valid.includes(o)?' selected':'');b.textContent=o;
+  b.setAttribute('aria-pressed',String(state.valid.includes(o)));
+  b.disabled=state.started;
+  b.addEventListener('click',()=>toggleOption(o));grid.appendChild(b);
+ });
+ $('selectedSummary').textContent=`선택됨 ${state.valid.length}개 / 전체 ${OPTIONS.length}개`;
+ $('startBtn').disabled=state.valid.length===0||state.started;
+ $('clearBtn').disabled=state.started||state.valid.length===0;
+}
+function toggleOption(o){
+ if(state.started)return;
+ state.valid=state.valid.includes(o)?state.valid.filter(x=>x!==o):[...state.valid,o];
+ renderOptions();save();
+}
+function start(){
+ if(state.valid.length===0){alert('유효 옵션을 최소 1개 선택하세요.');return;}
+ const lines=drawInitial();
+ if(!lines){alert('비유효 옵션이 3개 미만입니다. 유효 옵션을 34개 이하로 선택하세요.');return;}
+ state.lines=lines;state.attempts=0;state.started=true;state.lastResult=null;
+ state.notice='재굴림할 줄의 버튼을 누르세요. 유효 옵션이 나오면 해당 줄은 고정됩니다.';
+ $('result').classList.remove('show');
+ save();render();
+}
+function fortune(attempts){
+ // 현재 유효 옵션 수에 따른 근사 기준: 유효 옵션 비율을 이용한 단계형 등급
+ const n=state.valid.length;
+ const expected=Math.max(1,3*35/Math.max(1,n-1));
+ const ratio=expected/Math.max(1,attempts);
+ if(ratio>=2.2)return ['대길','매우 적은 재굴림으로 3줄을 완성했습니다.'];
+ if(ratio>=1.5)return ['길','빠르게 유효 옵션 3줄을 완성했습니다.'];
+ if(ratio>=1.15)return ['중길','평균보다 좋은 흐름으로 완성했습니다.'];
+ if(ratio>=.85)return ['소길','무난한 횟수로 완성했습니다.'];
+ if(ratio>=.65)return ['평','평균 범위의 재굴림 횟수입니다.'];
+ if(ratio>=.45)return ['소흉','평소보다 재굴림이 조금 더 필요했습니다.'];
+ if(ratio>=.25)return ['흉','유효 옵션이 늦게 등장한 편입니다.'];
+ return ['대흉','상당히 많은 재굴림 끝에 완성했습니다.'];
+}
+function reroll(i){
+ if(!state.started||state.lines[i]===undefined||state.valid.includes(state.lines[i]))return;
+ const other=new Set(state.lines.filter((_,idx)=>idx!==i));
+ const candidates=OPTIONS.filter(o=>!other.has(o));
+ if(!candidates.length)return;
+ state.lines[i]=pick(candidates);state.attempts++;state.total++;
+ if(state.valid.includes(state.lines[i])){
+  state.notice=`${i+1}번째 줄에 유효 옵션 ‘${state.lines[i]}’이 등장해 고정되었습니다.`;
+ }else{
+  state.notice=`${i+1}번째 줄 결과: ${state.lines[i]}`;
+ }
+ if(state.lines.every(o=>state.valid.includes(o))){
+  const finished=state.attempts;
+  state.records.push(finished);
+  const [g,d]=fortune(finished);
+  state.lastResult={grade:g,desc:d,attempts:finished};
+  const fresh=drawInitial();
+  state.lines=fresh||[];
+  state.attempts=0;
+  state.notice=`${finished}회 만에 3줄 유효 옵션 완성! 기록을 저장하고 다음 회차를 준비했습니다.`;
+ }
+ save();render();
+}
+function renderLines(){
+ const host=$('lines');host.innerHTML='';
+ state.lines.forEach((o,i)=>{
+  const valid=state.valid.includes(o);
+  const box=document.createElement('div');box.className='line'+(valid?' valid':'');
+  const top=document.createElement('div');top.className='top';
+  const label=document.createElement('span');label.textContent=`${i+1}번째 줄`;
+  const tag=document.createElement('span');tag.className='tag';tag.textContent=valid?'유효 · 고정':'재굴림 가능';
+  top.append(label,tag);
+  const name=document.createElement('div');name.className='option-name';name.textContent=o;
+  const btn=document.createElement('button');btn.className=valid?'':'primary';btn.textContent=valid?'유효 옵션 고정됨':`${i+1}번째 줄 재굴림`;btn.disabled=valid||!state.started;
+  btn.addEventListener('click',()=>reroll(i));
+  box.append(top,name,btn);host.appendChild(box);
+ });
+}
+function renderStats(){
+ const r=state.records;
+ $('min').textContent=r.length?Math.min(...r)+'회':'-';
+ $('max').textContent=r.length?Math.max(...r)+'회':'-';
+ $('count').textContent=r.length+'회';
+}
+function render(){
+ $('setup').classList.toggle('hidden',state.started);
+ $('play').classList.toggle('hidden',!state.started);
+ $('attempts').textContent=state.attempts+'회';
+ $('total').textContent=state.total+'회';
+ $('notice').textContent=state.notice;
+ renderOptions();renderLines();renderStats();
+ const result=$('result');
+ if(state.lastResult){
+  result.classList.add('show');
+  $('grade').textContent=state.lastResult.grade;
+  $('gradeText').textContent=`${state.lastResult.attempts}회 만에 완성 · ${state.lastResult.desc}`;
+ }else result.classList.remove('show');
+}
+$('startBtn').addEventListener('click',start);
+$('clearBtn').addEventListener('click',()=>{state.valid=[];renderOptions();save();});
+$('editBtn').addEventListener('click',()=>{
+ if(!confirm('설정을 변경하면 현재 회차의 진행 횟수는 초기화됩니다. 완료 기록은 유지됩니다. 계속할까요?'))return;
+ state.started=false;state.lines=[];state.attempts=0;state.lastResult=null;
+ state.notice='유효 옵션을 다시 선택하세요.';save();render();
+});
+$('resetStats').addEventListener('click',()=>{
+ if(!confirm('유효 옵션 설정, 진행 상황, 완료 기록을 모두 삭제할까요?'))return;
+ state={valid:[],lines:[],attempts:0,total:0,records:[],started:false,lastResult:null,notice:'유효 옵션을 선택한 뒤 재굴림을 시작하세요.'};
+ save();render();
+});
+safeLoad();render();
+})();
+</script>
+</body>
+</html>
